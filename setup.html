@@ -407,10 +407,35 @@ Return ONLY JSON array: [{"question":"...","type":"text"}, {"question":"...","ty
         });
     }
 
+    function saveFormState() {
+        try {
+            localStorage.setItem('sentinel_key', document.getElementById('apiKey').value);
+            localStorage.setItem('sentinel_email', document.getElementById('hrEmail').value);
+            localStorage.setItem('sentinel_company', document.getElementById('companyName').value);
+            localStorage.setItem('sentinel_jd', document.getElementById('jdInput').value);
+        } catch(e) {}
+    }
+
+    function loadFormState() {
+        try {
+            const key = localStorage.getItem('sentinel_key');
+            const email = localStorage.getItem('sentinel_email');
+            const company = localStorage.getItem('sentinel_company');
+            const jd = localStorage.getItem('sentinel_jd');
+            if (key) document.getElementById('apiKey').value = key;
+            if (email) document.getElementById('hrEmail').value = email;
+            if (company) document.getElementById('companyName').value = company;
+            if (jd) document.getElementById('jdInput').value = jd;
+        } catch(e) {}
+    }
+
     function createAnother() {
+        saveFormState();
         document.getElementById('resultBox').style.display = 'none';
         document.getElementById('generateBtn').disabled = false;
     }
+
+    loadFormState();
 </script>
 </body>
 </html>
