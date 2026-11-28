@@ -433,17 +433,21 @@ Return ONLY JSON array: [{"question":"...","type":"text"}, {"question":"...","ty
     }
 
     function createAnother() {
-        saveFormState();
-        document.getElementById('resultBox').style.display = 'none';
-        document.getElementById('generateBtn').disabled = false;
+        // Reload the page fresh — button always enabled, data from localStorage
+        location.reload();
     }
 
+    // Load from localStorage
     loadFormState();
 
     // Auto-save on every change
     ['apiKey','hrEmail','companyName','jdInput'].forEach(id => {
-        document.getElementById(id).addEventListener('input', saveFormState);
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('input', saveFormState);
     });
+
+    // Also save right before generate
+    document.getElementById('generateBtn').addEventListener('click', saveFormState, true);
 </script>
 </body>
 </html>
