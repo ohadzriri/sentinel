@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sentinel – מרכז פניות</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#f2f2ee);--mute:light-dark(#5c5c58,#a9a9a3);--plane:light-dark(#d8d8d4,#2b2b29);--plane2:light-dark(#efefec,#232321);--line:light-dark(#c4c4bf,#3a3a37);--y:#ffe600}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Heebo,Arial,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,44px) max(5vw,16px)}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0 0 6px;font-weight:800;letter-spacing:-.02em}
+.sub{color:var(--mute);margin:0}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1.5px solid var(--ink);margin-top:20px}
+.kpis div{padding:14px 16px;border-inline-start:1px solid var(--line)}
+.kpis div:first-child{border-inline-start:0;background:var(--y);color:#111}
+.kpis b{display:block;font-size:clamp(26px,3.4vw,36px);line-height:1.1;font-weight:800}
+.kpis span{font-size:14px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 14px}
+.tab,.st,.btn,.mt{min-height:44px;padding:0 14px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);font:500 15px Heebo,sans-serif;cursor:pointer;border-radius:2px;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+.tab[aria-pressed=true],.mt[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.btn.y{background:var(--y);border-color:var(--y);color:#111}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.list{display:grid;gap:16px}
+.card{border:1.5px solid var(--ink);display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr)}
+.info{background:var(--plane);padding:16px;display:flex;flex-direction:column;gap:8px}
+.info h2{margin:0;font-size:22px;font-weight:800;line-height:1.15}
+.pri{font-size:13px;font-weight:700;align-self:flex-start;padding:2px 8px;background:var(--bg)}
+.pri.p1{background:var(--y);color:#111}
+.why{margin:0;font-size:15px}
+.meta{font-size:14px;color:var(--mute);margin:0}
+.meta a{color:inherit}
+.who{display:grid;gap:4px;font-size:14px}
+.who input{font:16px Heebo,sans-serif;padding:8px 10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:2px;width:100%}
+.act{padding:16px;display:flex;flex-direction:column;gap:12px}
+.due{font-size:14px;font-weight:700;background:var(--y);color:#111;align-self:flex-start;padding:3px 10px}
+.mtabs{display:flex;flex-wrap:wrap;gap:6px}
+.mt{min-height:38px;font-size:14px;padding:0 10px;border-width:1px}
+.msg{white-space:pre-wrap;background:var(--plane2);padding:14px;font-size:15.5px;line-height:1.6;margin:0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.st{border-width:1px;font-size:14px;min-height:40px}
+.st[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.ok{font-size:13px;color:var(--mute)}
+.empty{border:1.5px dashed var(--line);padding:28px;text-align:center;color:var(--mute)}
+.state{color:var(--mute);padding:20px 0}
+footer{padding:16px max(5vw,16px);font-size:13px;color:var(--mute);border-top:1px solid var(--line)}
+@media(max-width:760px){.card{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis div:nth-child(3){border-inline-start:0}.kpis div:nth-child(n+3){border-top:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<section class="band"><div class="wrap">
+  <h1>מרכז הפניות של Sentinel</h1>
+  <p class="sub">כל בוקר נכנסים לכאן לידים חדשים עם הודעה מוכנה. מעתיקים, שולחים, ומסמנים.</p>
+  <div class="kpis" id="kpis">
+    <div><b id="kToday">–</b><span>לטיפול היום</span></div>
+    <div><b id="kSent">–</b><span>נשלחו</span></div>
+    <div><b id="kReplied">–</b><span>ענו</span></div>
+    <div><b id="kPilot">–</b><span>פיילוטים</span></div>
+  </div>
+  <div class="tabs" id="tabs"></div>
+  <div class="list" id="list"><p class="state">טוען לידים…</p></div>
+</div></section>
+<footer>הלידים נאספים ממקורות פומביים: כתבות על גיוסי הון והרחבות, ולוחות משרות. לפני שליחה, כדאי לוודא שהמשרות עדיין פתוחות.</footer>
+
+<script>
+{
+const SUPA_URL = "https://fwkdqdkxftpcvxjmvjhy.supabase.co";
+const SUPA_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ3a2RxZGt4ZnRwY3Z4am12amh5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDU1MDgyNzAsImV4cCI6MjA2MTA4NDI3MH0.oqSfUMsEf6dOxdaAVZSMTPUnSTomIYizrj8oDCmgCPo";
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const DAY=864e5, now=()=>Date.now();
+const TABS=[["today","לטיפול היום"],["all","כל הלידים"],["sent","נשלחו"],["replied","ענו"],["closed","פיילוט / לא רלוונטי"]];
+const STATUS=[["sent","נשלח"],["replied","ענה"],["pilot","פיילוט"],["no","לא רלוונטי"]];
+let leads=[], tab="today", msgTab={}, note={};
+
+async function supaFetch(path, opts={}) {
+  const res = await fetch(SUPA_URL + "/rest/v1/" + path, {
+    ...opts,
+    headers: {
+      "apikey": SUPA_KEY,
+      "Authorization": "Bearer " + SUPA_KEY,
+      "Content-Type": "application/json",
+      "Prefer": opts.prefer || "return=representation",
+      ...(opts.headers||{})
+    }
+  });
+  if (!res.ok) throw new Error(await res.text());
+  const text = await res.text();
+  return text ? JSON.parse(text) : null;
+}
+
+async function loadLeads() {
+  try {
+    const data = await supaFetch("leads?order=priority.asc,added.desc&select=*");
+    leads = Array.isArray(data) ? data : [];
+    render();
+  } catch(e) {
+    $("#list").innerHTML = `<p class="state">שגיאה בטעינת הלידים: ${esc(e.message)}</p>`;
+  }
+}
+
+async function saveLead(id, patch) {
+  const l = leads.find(x=>x.id===id);
+  if (!l) return;
+  Object.assign(l, patch);
+  render();
+  try {
+    await supaFetch(`leads?id=eq.${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      prefer: "return=minimal",
+      body: JSON.stringify(patch)
+    });
+  } catch(e) {
+    note[id] = "שגיאת שמירה: " + e.message;
+    render();
+  }
+}
+
+function dueFU(l) {
+  if (l.status !== "sent") return 0;
+  const fu = l.fu || 0;
+  if (fu >= 2) return 0;
+  const since = (now() - (l.fu_at || l.sent_at || now())) / DAY;
+  return since >= (fu === 0 ? 4 : 6) ? fu + 1 : 0;
+}
+
+const isToday = l => (!l.status || l.status === "new") || dueFU(l) > 0;
+
+function fill(t, name) {
+  t = String(t || "");
+  return name ? t.replace(/\{name\}/g, name) : t.replace(/\s*\{name\}/g, "");
+}
+
+function view() {
+  const f = {
+    today: isToday,
+    all: () => true,
+    sent: l => l.status === "sent",
+    replied: l => l.status === "replied",
+    closed: l => l.status === "pilot" || l.status === "no"
+  }[tab];
+  return leads.filter(f).sort((a,b) =>
+    (dueFU(b)>0)-(dueFU(a)>0) || (a.priority||3)-(b.priority||3) ||
+    String(b.added||"").localeCompare(String(a.added||""))
+  );
+}
+
+function renderKpis() {
+  $("#kToday").textContent = leads.filter(isToday).length;
+  $("#kSent").textContent = leads.filter(l=>l.status==="sent").length;
+  $("#kReplied").textContent = leads.filter(l=>l.status==="replied").length;
+  $("#kPilot").textContent = leads.filter(l=>l.status==="pilot").length;
+}
+
+function renderTabs() {
+  $("#tabs").innerHTML = TABS.map(([k,t]) =>
+    `<button class="tab" data-tab="${k}" aria-pressed="${tab===k}">${t}</button>`
+  ).join("");
+}
+
+function card(l) {
+  const d = dueFU(l);
+  const def = d ? ("f"+d) : (l.status && l.status!=="new" ? "dm" : "connect");
+  const mt = msgTab[l.id] || def;
+  const name = l.contact_name || "";
+  const text = fill(l[mt], name);
+  const li = String(l.li_search || "");
+  const src = String(l.source_url || "");
+  return `<article class="card" data-id="${esc(l.id)}">
+  <div class="info">
+    <span class="pri p${esc(l.priority||3)}">${l.priority==1?"עדיפות גבוהה":l.priority==2?"עדיפות בינונית":"עדיפות רגילה"}</span>
+    <h2>${esc(l.company)}</h2>
+    <p class="why">${esc(l.why)}</p>
+    <p class="meta">${esc(l.size||"")}${src.startsWith("https://") ? ` · <a href="${esc(src)}" target="_blank" rel="noopener">מקור</a>` : ""}</p>
+    <div class="who"><span>למי לפנות: <b>${esc(l.contact_title)}</b></span>
+      <input data-name placeholder="שם איש הקשר (אחרי שמצאת)" value="${esc(name)}"></div>
+    ${li.startsWith("https://") ? `<a class="btn" href="${esc(li)}" target="_blank" rel="noopener">חיפוש איש הקשר בלינקדאין</a>` : ""}
+  </div>
+  <div class="act">
+    ${d ? `<span class="due">הגיע הזמן להודעת המשך ${d}</span>` : (!l.status||l.status==="new") ? `<span class="due">חדש: לשלוח בקשת חיבור</span>` : ""}
+    <div class="mtabs">${[["connect","בקשת חיבור"],["dm","הודעה ראשונה"],["f1","המשך 1"],["f2","המשך 2"]].map(([k,t]) =>
+      `<button class="mt" data-mt="${k}" aria-pressed="${mt===k}">${t}</button>`).join("")}</div>
+    <p class="msg">${esc(text)}</p>
+    <div class="row"><button class="btn y" data-copy>העתקה</button><span class="ok">${esc(note[l.id]||"")}</span></div>
+    <div class="row">${STATUS.map(([k,t]) =>
+      `<button class="st" data-st="${k}" aria-pressed="${l.status===k}">${t}</button>`).join("")}
+      ${d ? `<button class="st" data-fu>שלחתי המשך ${d}</button>` : ""}</div>
+  </div></article>`;
+}
+
+function render() {
+  renderKpis();
+  renderTabs();
+  const v = view();
+  $("#list").innerHTML = v.length ? v.map(card).join("") :
+    `<div class="empty">${tab==="today" ? "אין משימות להיום. לידים חדשים ייכנסו מחר בבוקר." : "אין כאן לידים כרגע."}</div>`;
+}
+
+document.addEventListener("click", async e => {
+  const t = e.target.closest("[data-tab]");
+  if (t) { tab = t.dataset.tab; render(); return; }
+  const c = e.target.closest(".card");
+  if (!c) return;
+  const id = c.dataset.id;
+  const l = leads.find(x => x.id === id);
+  const m = e.target.closest("[data-mt]");
+  if (m) { msgTab[id] = m.dataset.mt; render(); return; }
+  if (e.target.closest("[data-copy]")) {
+    try {
+      await navigator.clipboard.writeText(c.querySelector(".msg").textContent);
+      note[id] = "הועתק ✓";
+    } catch { note[id] = "ההעתקה נחסמה — סמן את הטקסט והעתק ידנית"; }
+    render(); return;
+  }
+  const s = e.target.closest("[data-st]");
+  if (s) {
+    const k = s.dataset.st;
+    const patch = { status: l.status === k ? "new" : k };
+    if (k === "sent" && l.status !== "sent") patch.sent_at = now();
+    saveLead(id, patch); return;
+  }
+  if (e.target.closest("[data-fu]")) {
+    saveLead(id, { fu: (l.fu||0)+1, fu_at: now() }); return;
+  }
+});
+
+document.addEventListener("change", e => {
+  if (e.target.matches("[data-name]")) {
+    const id = e.target.closest(".card").dataset.id;
+    saveLead(id, { contact_name: e.target.value.trim().slice(0,80) });
+  }
+});
+
+loadLeads();
+}
+</script>
+</body>
+</html>
