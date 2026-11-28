@@ -409,23 +409,27 @@ Return ONLY JSON array: [{"question":"...","type":"text"}, {"question":"...","ty
 
     function saveFormState() {
         try {
-            localStorage.setItem('sentinel_key', document.getElementById('apiKey').value);
-            localStorage.setItem('sentinel_email', document.getElementById('hrEmail').value);
-            localStorage.setItem('sentinel_company', document.getElementById('companyName').value);
-            localStorage.setItem('sentinel_jd', document.getElementById('jdInput').value);
+            const data = {
+                key: document.getElementById('apiKey').value,
+                email: document.getElementById('hrEmail').value,
+                company: document.getElementById('companyName').value,
+                jd: document.getElementById('jdInput').value
+            };
+            localStorage.setItem('sentinel_form', JSON.stringify(data));
+            sessionStorage.setItem('sentinel_form', JSON.stringify(data));
         } catch(e) {}
     }
 
     function loadFormState() {
         try {
-            const key = localStorage.getItem('sentinel_key');
-            const email = localStorage.getItem('sentinel_email');
-            const company = localStorage.getItem('sentinel_company');
-            const jd = localStorage.getItem('sentinel_jd');
-            if (key) document.getElementById('apiKey').value = key;
-            if (email) document.getElementById('hrEmail').value = email;
-            if (company) document.getElementById('companyName').value = company;
-            if (jd) document.getElementById('jdInput').value = jd;
+            const raw = sessionStorage.getItem('sentinel_form') || localStorage.getItem('sentinel_form');
+            if (raw) {
+                const data = JSON.parse(raw);
+                if (data.key) document.getElementById('apiKey').value = data.key;
+                if (data.email) document.getElementById('hrEmail').value = data.email;
+                if (data.company) document.getElementById('companyName').value = data.company;
+                if (data.jd) document.getElementById('jdInput').value = data.jd;
+            }
             document.getElementById('generateBtn').disabled = false;
             document.getElementById('resultBox').style.display = 'none';
             document.getElementById('loading').style.display = 'none';
@@ -433,7 +437,7 @@ Return ONLY JSON array: [{"question":"...","type":"text"}, {"question":"...","ty
     }
 
     function createAnother() {
-        // Reload the page fresh — button always enabled, data from localStorage
+        saveFormState();
         location.reload();
     }
 
