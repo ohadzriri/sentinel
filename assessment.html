@@ -1322,7 +1322,11 @@ Return ONLY a raw JSON array, no markdown:
             : true;
         if (!_screeningOn || !screeningQuestions || screeningQuestions.length === 0) {
             document.getElementById('personalStep').style.display = 'none';
-            startInterview();
+            document.getElementById('candidateLabel').textContent = personalData.name ? 'Candidate: ' + personalData.name : 'Assessment in progress';
+            document.getElementById('examBox').style.display = 'block';
+            currentStage = 0; isFollowUp = false; interviewLog = []; responseTimes = [];
+            buildProgress(); loadStage();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
             return;
         }
         renderScreeningQuestions();
@@ -2207,4 +2211,3 @@ Gaps: ${(c.gaps||[]).join('; ')}
 </script>
 </body>
 </html>
-
