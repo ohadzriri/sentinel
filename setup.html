@@ -426,6 +426,9 @@ Return ONLY JSON array: [{"question":"...","type":"text"}, {"question":"...","ty
             if (email) document.getElementById('hrEmail').value = email;
             if (company) document.getElementById('companyName').value = company;
             if (jd) document.getElementById('jdInput').value = jd;
+            document.getElementById('generateBtn').disabled = false;
+            document.getElementById('resultBox').style.display = 'none';
+            document.getElementById('loading').style.display = 'none';
         } catch(e) {}
     }
 
@@ -436,6 +439,11 @@ Return ONLY JSON array: [{"question":"...","type":"text"}, {"question":"...","ty
     }
 
     loadFormState();
+
+    // Auto-save on every change
+    ['apiKey','hrEmail','companyName','jdInput'].forEach(id => {
+        document.getElementById(id).addEventListener('input', saveFormState);
+    });
 </script>
 </body>
 </html>
