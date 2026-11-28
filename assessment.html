@@ -866,10 +866,7 @@ ${dashboardUrl}`;
 
     // ── Navigation ────────────────────────────────────────────────────────
     function showSetup() {
-        ['landingPage','examBox','finalView','recruiterReport','comparisonView','personalStep','screeningStep'].forEach(id => {
-            document.getElementById(id).style.display = 'none';
-        });
-        document.getElementById('setupStep').style.display = 'block';
+        window.location.href = 'setup.html';
     }
 
     function showComparison() {
