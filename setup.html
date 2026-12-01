@@ -688,7 +688,7 @@
                 <div class="setting-title">Questions</div>
                 <div class="radio-group">
                     <label class="radio-label">
-                        <input type="radio" name="questionCount" value="1">
+                        <input type="radio" name="questionCount" value="1" checked>
                         <span>1 + 1 follow-up</span>
                     </label>
                     <label class="radio-label">
@@ -696,7 +696,7 @@
                         <span>2 + 2 follow-ups</span>
                     </label>
                     <label class="radio-label">
-                        <input type="radio" name="questionCount" value="3" checked>
+                        <input type="radio" name="questionCount" value="3">
                         <span>3 + 3 follow-ups</span>
                     </label>
                     <label class="radio-label">
@@ -736,7 +736,7 @@
                             <span class="slider-name">Paste penalty</span>
                             <span class="slider-val" id="paste_label">0 pts</span>
                         </div>
-                        <input type="range" id="paste_penalty" min="0" max="20" value="0"
+                        <input type="range" id="paste_penalty" min="0" max="20" value="3"
                             oninput="document.getElementById('paste_label').textContent=this.value+' pts'">
                     </div>
                     <div class="slider-item">
@@ -744,7 +744,7 @@
                             <span class="slider-name">Tab penalty</span>
                             <span class="slider-val" id="tab_label">0 pts</span>
                         </div>
-                        <input type="range" id="tab_penalty" min="0" max="20" value="0"
+                        <input type="range" id="tab_penalty" min="0" max="20" value="3"
                             oninput="document.getElementById('tab_label').textContent=this.value+' pts'">
                     </div>
                 </div>
