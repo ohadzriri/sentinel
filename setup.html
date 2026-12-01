@@ -168,7 +168,7 @@
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.1em;
-            color: var(--text3);
+            color: var(--text2);
         }
 
         .card-hint {
@@ -184,7 +184,7 @@
         textarea {
             width: 100%;
             background: var(--surface2);
-            border: 1px solid var(--border2);
+            border: 1px solid #3a3f56;
             border-radius: var(--radius-sm);
             color: var(--text);
             font-family: 'Inter', sans-serif;
@@ -198,7 +198,7 @@
         input[type="email"]::placeholder,
         input[type="password"]::placeholder,
         textarea::placeholder {
-            color: var(--text3);
+            color: var(--text2);
         }
 
         input:focus, textarea:focus {
@@ -734,7 +734,7 @@
                     <div class="slider-item">
                         <div class="slider-header">
                             <span class="slider-name">Paste penalty</span>
-                            <span class="slider-val" id="paste_label">0 pts</span>
+                            <span class="slider-val" id="paste_label">3 pts</span>
                         </div>
                         <input type="range" id="paste_penalty" min="0" max="20" value="3"
                             oninput="document.getElementById('paste_label').textContent=this.value+' pts'">
@@ -742,7 +742,7 @@
                     <div class="slider-item">
                         <div class="slider-header">
                             <span class="slider-name">Tab penalty</span>
-                            <span class="slider-val" id="tab_label">0 pts</span>
+                            <span class="slider-val" id="tab_label">3 pts</span>
                         </div>
                         <input type="range" id="tab_penalty" min="0" max="20" value="3"
                             oninput="document.getElementById('tab_label').textContent=this.value+' pts'">
