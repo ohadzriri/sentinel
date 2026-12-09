@@ -644,8 +644,8 @@
 <!-- Main content -->
 <div class="main">
 
-    <!-- API Key -->
-    <div class="card">
+    <!-- API Key (now stored server-side) -->
+    <div class="card" style="display:none">
         <div class="card-header">
             <span class="card-label">OpenAI API Key</span>
             <span class="card-hint">Never stored</span>
@@ -850,6 +850,7 @@
 <script>
     const SUPABASE_URL = 'https://tkgzbxkvoufvyodidaof.supabase.co';
     const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRrZ3pieGt2b3VmdnlvZGlkYW9mIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUxNjM2NTMsImV4cCI6MjEwMDczOTY1M30.fKXpmmMvCILS6fZMVVWmdJOBDG4kmcuBADPWelkrBQ8';
+    const PROXY_URL = SUPABASE_URL + '/functions/v1/openai-proxy';
 
     function toggleSwitch(btnId, inputId) {
         const btn = document.getElementById(btnId);
@@ -880,9 +881,9 @@
 
     async function generateWeights(key, jd) {
         try {
-            const res = await fetch('https://api.openai.com/v1/chat/completions', {
+            const res = await fetch(PROXY_URL, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+                headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY },
                 body: JSON.stringify({
                     model: 'gpt-4o-mini',
                     messages: [{
@@ -928,9 +929,9 @@ RULES:
 
 Return ONLY a JSON array: [{"title":"Phase 1: Label","question":"Full scenario..."}]`;
 
-        const res = await fetch('https://api.openai.com/v1/chat/completions', {
+        const res = await fetch(PROXY_URL, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+            headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY },
             body: JSON.stringify({
                 model: 'gpt-4o-mini',
                 messages: [{ role: 'system', content: systemPrompt }, { role: 'user', content: 'JD:\n' + jd + (companyName ? '\nCompany: ' + companyName : '') }],
@@ -950,9 +951,9 @@ Mix of types: 3 open-ended text questions + 2 yes/no questions.
 Focus on: experience, past achievements, specific skills mentioned in JD.
 Return ONLY JSON array: [{"question":"...","type":"text"}, {"question":"...","type":"yesno"}]`;
 
-        const res = await fetch('https://api.openai.com/v1/chat/completions', {
+        const res = await fetch(PROXY_URL, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+            headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY },
             body: JSON.stringify({
                 model: 'gpt-4o-mini',
                 messages: [{ role: 'system', content: systemPrompt }, { role: 'user', content: 'JD:\n' + jd }],
@@ -982,14 +983,13 @@ Return ONLY JSON array: [{"question":"...","type":"text"}, {"question":"...","ty
     }
 
     async function createAssessment() {
-        const key = document.getElementById('apiKey').value.trim();
+        const key = 'proxy';
         const hrEmail = document.getElementById('hrEmail').value.trim();
         const jd = document.getElementById('jdInput').value.trim();
         const companyName = document.getElementById('companyName').value.trim();
         const questionCount = parseInt(document.querySelector('input[name="questionCount"]:checked')?.value || '3');
         const depthLevel = document.querySelector('input[name="depthLevel"]:checked')?.value || 'screening';
 
-        if (!key) return alert('Please enter your OpenAI API key.');
         if (!hrEmail || !hrEmail.includes('@')) return alert('Please enter a valid HR email.');
         if (!jd) return alert('Please paste the job description.');
 
@@ -1036,8 +1036,7 @@ Return ONLY JSON array: [{"question":"...","type":"text"}, {"question":"...","ty
                 questions,
                 screening_questions: screeningQuestions,
                 settings,
-                hr_email: hrEmail,
-                openai_key: key
+                hr_email: hrEmail
             });
 
             const baseUrl = window.location.hostname === 'localhost' || window.location.protocol === 'file:'
