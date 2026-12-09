@@ -270,7 +270,7 @@
             <div class="header-text"><h1>Sentinel Auditor</h1><p>HR Setup</p></div>
             <div class="badge">V46</div>
         </div>
-        <div class="card">
+        <div class="card" style="display:none">
             <div class="card-label">OpenAI API Key
                 
             </div>
@@ -653,6 +653,7 @@
 
     const SUPABASE_URL = 'https://tkgzbxkvoufvyodidaof.supabase.co';
     const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRrZ3pieGt2b3VmdnlvZGlkYW9mIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUxNjM2NTMsImV4cCI6MjEwMDczOTY1M30.fKXpmmMvCILS6fZMVVWmdJOBDG4kmcuBADPWelkrBQ8';
+    const PROXY_URL = SUPABASE_URL + '/functions/v1/openai-proxy';
     let sessionId = null;
     let sessionData = null;
 
@@ -711,6 +712,7 @@ ${dashboardUrl}`;
 
     // ── Global API key helper ─────────────────────────────────────────────
     function getApiKey() {
+        return 'proxy';
         if (window.sessionData && window.sessionData.openai_key) return window.sessionData.openai_key;
         if (typeof sessionData !== 'undefined' && sessionData && sessionData.openai_key) return sessionData.openai_key;
         const el = document.getElementById('apiKey');
@@ -1035,9 +1037,9 @@ ${dashboardUrl}`;
 
     async function generateWeightsFromJD(key, jd) {
         try {
-            const res = await fetch('https://api.openai.com/v1/chat/completions', {
+            const res = await fetch(PROXY_URL, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+                headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY },
                 body: JSON.stringify({
                     model: "gpt-4o-mini",
                     messages: [{
@@ -1196,9 +1198,9 @@ BAD example: "How many years of CSM experience do you have?"
 Return ONLY a raw JSON array, no markdown:
 [{"question": "...", "type": "text|yesno", "placeholder": "Describe the situation, your actions, and the outcome..."}, ...]`;
 
-        const res = await fetch('https://api.openai.com/v1/chat/completions', {
+        const res = await fetch(PROXY_URL, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+            headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY },
             body: JSON.stringify({
                 model: "gpt-4o-mini",
                 messages: [
@@ -1266,9 +1268,9 @@ STRICT RULES:
 Return ONLY a raw JSON array, no markdown:
 [{"title": "Phase 1: [label]", "question": "Full scenario...\\n\\nThis question tests:\\n• skill 1\\n• skill 2\\n• skill 3"}, ...]`;
 
-        const res = await fetch('https://api.openai.com/v1/chat/completions', {
+        const res = await fetch(PROXY_URL, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+            headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY },
             body: JSON.stringify({
                 model: "gpt-4o-mini",
                 messages: [
@@ -1466,9 +1468,9 @@ Return ONLY a raw JSON array, no markdown:
         const key = getApiKey();
         const jd = document.getElementById('jdInput').value;
 
-        const res = await fetch('https://api.openai.com/v1/chat/completions', {
+        const res = await fetch(PROXY_URL, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+            headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY },
             body: JSON.stringify({
                 model: "gpt-4o-mini",
                 messages: [
@@ -1704,9 +1706,9 @@ experience_fit: Score 0-100 based ONLY on the candidate's screening answers and 
 performance_score: Score 0-100 based ONLY on the quality of interview answers. How well did they answer the case questions? Ignore background and screening answers entirely.`;
 
         try {
-            const res = await fetch('https://api.openai.com/v1/chat/completions', {
+            const res = await fetch(PROXY_URL, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+                headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY },
                 body: JSON.stringify({
                     model: "gpt-4o-mini",
                     messages: [
@@ -2142,9 +2144,9 @@ Gaps: ${(c.gaps||[]).join('; ')}
 `).join('\n---\n');
 
         try {
-            const res = await fetch('https://api.openai.com/v1/chat/completions', {
+            const res = await fetch(PROXY_URL, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+                headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY },
                 body: JSON.stringify({
                     model: "gpt-4o-mini",
                     messages: [{
