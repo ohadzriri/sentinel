@@ -1471,7 +1471,7 @@ Return ONLY a raw JSON array, no markdown:
     function loadStage() {
         const q = dynamicCases[currentStage];
         document.getElementById('questionTitle').textContent = q.title;
-        document.getElementById('questionText').textContent = q.question;
+        document.getElementById('questionText').textContent = candidateQuestionText(q.question);
         document.getElementById('userAnswer').value = "";
         document.getElementById('stageBadge').textContent = isFollowUp ? ("Follow-up " + followDepth + "/" + maxFollowUps()) : "Phase " + phaseNo;
         document.getElementById('followUpBadge').style.display = isFollowUp ? 'inline-block' : 'none';
@@ -1482,6 +1482,14 @@ Return ONLY a raw JSON array, no markdown:
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
+    // The candidate never sees the "This question tests: ..." list. It stays in the
+    // stored question so scoring still knows which skills the scenario targets.
+    function candidateQuestionText(text) {
+        const full = String(text || '');
+        const visible = full.split(/\s*This question tests\s*:/i)[0].trim();
+        return visible || full;
+    }
+
     // ── Follow-Up ─────────────────────────────────────────────────────────
     async function generateFollowUp(answer, caseTitle, chain, level) {
         const key = getApiKey();
@@ -1490,7 +1498,7 @@ Return ONLY a raw JSON array, no markdown:
         const history = (chain || []).map((t, i) => `Q${i + 1}: ${t.q}\nA${i + 1}: ${t.a}`).join('\n\n');
         const levelGuide = level <= 1
             ? `LEVEL 1 of ${maxLevel}: Challenge ONE specific claim or gap in the answer and add a NEW complication (new stakeholder, moved deadline, second problem).`
-            : `LEVEL ${level} of ${maxLevel} (DEEPEST): Do NOT add a new scenario. Drill into a specific detail the candidate just wrote: ask HOW they measured or decided it, what exactly they did, what went wrong, or what they would do differently. The question must be impossible to answer well without having really done the work.`;
+            : `LEVEL ${level} of ${maxLevel} (DEEPEST): Do NOT add a new scenario and do NOT ask a hypothetical "how would you" question. Take the specific approach or claim the candidate just wrote and ask for a REAL past example where they actually did it: when it happened, what exactly they did, the numbers involved, and what went wrong or what they learned. Example: "You said you would hold the client's team to twice-weekly stand-ups. Tell me about a real time a client's team missed a deadline that blocked your results. What did you do, and what was the outcome?" If the candidate has clearly said they lack direct experience, ask for the closest real situation they have handled. The question must be impossible to answer well without real experience.`;
 
         const res = await fetch(PROXY_URL, {
             method: 'POST',
@@ -1504,6 +1512,7 @@ Rules:
 - Reference something SPECIFIC the candidate actually wrote (a number, tool, decision, or claim).
 - Include a concrete pressure element where natural: number, deadline, dollar amount, or named person.
 - Do not repeat a question already asked.
+- State any number or target unambiguously (e.g. "raise conversion from 1.5% to 3%", never "a 1.5% increase").
 - 2-4 sentences maximum.
 Return ONLY JSON: {"title": "Follow-up: [label]", "question": "..."}` },
                     { role: "user", content: `JD:\n${jd}\n\nCase: ${caseTitle}\n\nConversation so far in this case:\n${history}\n\nLatest answer:\n${answer}` }
