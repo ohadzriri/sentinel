@@ -668,12 +668,19 @@
             const strengths = Array.isArray(report.strengths) ? report.strengths.join('\n• ') : (report.strengths || '');
             const gaps = Array.isArray(report.gaps) ? report.gaps.join('\n• ') : (report.gaps || '');
             const dashboardUrl = 'https://ohadzriri.github.io/sentinel/dashboard.html?session=' + sessionId;
+            const flagsArr = Array.isArray(report.consistency_flags) ? report.consistency_flags : [];
+            const consistencyText = flagsArr.length ? '\nTo check in the interview:\n• ' + flagsArr.join('\n• ') + '\n' : '';
+            const guideArr = Array.isArray(report.interview_guide) ? report.interview_guide : [];
+            const guideText = guideArr.length
+                ? guideArr.map((g, i) => (i + 1) + '. [' + (g.focus || 'question') + '] ' + (g.question || '') + (g.why ? '\n   Why: ' + g.why : '')).join('\n')
+                : 'N/A';
             const messageBody = `Candidate: ${personalData.name || 'Candidate'}
 Verdict: ${report.verdict}
 Overall Score: ${report.overall_score}/100
 Experience Fit: ${report.experience_fit || 'N/A'}/100
 Performance Score: ${report.performance_score || 'N/A'}/100
 Integrity Score: ${integrityScore}/100
+Depth held under probing: ${report.depth_held ? report.depth_held + '/3' : 'N/A'}
 Recommendation: ${report.recommendation || ''}
 
 ---
@@ -682,6 +689,10 @@ Strengths:
 
 Gaps:
 • ${gaps}
+${consistencyText}
+---
+Interview guide (ready-to-ask questions):
+${guideText}
 
 ---
 View all candidates for this assessment:
@@ -698,6 +709,7 @@ ${dashboardUrl}`;
                 strengths: strengths,
                 gaps: gaps,
                 recommendation: report.recommendation || '',
+                interview_guide: guideText,
                 message: messageBody,
                 time: new Date().toLocaleString(),
                 dashboard_url: dashboardUrl,
@@ -788,6 +800,12 @@ ${dashboardUrl}`;
     let currentStage = 0;
     let isFollowUp = false;
     let interviewLog = [];
+    // Depth ladder state: follow-up chain per phase
+    let followDepth = 0;      // 0 = base question, 1..MAX = follow-up level
+    let phaseNo = 1;          // visible phase counter
+    let currentChain = [];    // Q&A so far inside the current phase
+    function maxFollowUps() { return ((window.sentinelConfig || {}).depthLevel === 'indepth') ? 2 : 1; }
+    const escH = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     let screeningLog = [];
     let personalData = {};
     let integrityLog = [];
@@ -969,7 +987,7 @@ ${dashboardUrl}`;
         const mainCases = dynamicCases.filter(c => !c.title.startsWith("Follow-up"));
         for (let i = 0; i < mainCases.length; i++) {
             const dot = document.createElement('div');
-            const mainIdx = Math.floor(currentStage / 2);
+            const mainIdx = phaseNo - 1;
             dot.className = 'progress-dot' + (i < mainIdx ? ' done' : i === mainIdx ? ' active' : '');
             row.appendChild(dot);
         }
@@ -1319,7 +1337,7 @@ Return ONLY a raw JSON array, no markdown:
             document.getElementById('personalStep').style.display = 'none';
             document.getElementById('candidateLabel').textContent = personalData.name ? 'Candidate: ' + personalData.name : 'Assessment in progress';
             document.getElementById('examBox').style.display = 'block';
-            currentStage = 0; isFollowUp = false; interviewLog = []; responseTimes = [];
+            currentStage = 0; isFollowUp = false; interviewLog = []; responseTimes = []; followDepth = 0; phaseNo = 1; currentChain = [];
             buildProgress(); loadStage();
             window.scrollTo({ top: 0, behavior: 'smooth' });
             return;
@@ -1441,6 +1459,7 @@ Return ONLY a raw JSON array, no markdown:
         document.getElementById('examBox').style.display = 'block';
         currentStage = 0;
         isFollowUp = false;
+        followDepth = 0; phaseNo = 1; currentChain = [];
         interviewLog = [];
         responseTimes = [];
         buildProgress();
@@ -1454,7 +1473,7 @@ Return ONLY a raw JSON array, no markdown:
         document.getElementById('questionTitle').textContent = q.title;
         document.getElementById('questionText').textContent = q.question;
         document.getElementById('userAnswer').value = "";
-        document.getElementById('stageBadge').textContent = isFollowUp ? "Follow-up" : "Phase " + (Math.floor(currentStage / 2) + 1);
+        document.getElementById('stageBadge').textContent = isFollowUp ? ("Follow-up " + followDepth + "/" + maxFollowUps()) : "Phase " + phaseNo;
         document.getElementById('followUpBadge').style.display = isFollowUp ? 'inline-block' : 'none';
         document.getElementById('submitBtn').textContent = "Submit Answer →";
         document.getElementById('submitBtn').disabled = false;
@@ -1464,9 +1483,14 @@ Return ONLY a raw JSON array, no markdown:
     }
 
     // ── Follow-Up ─────────────────────────────────────────────────────────
-    async function generateFollowUp(answer, caseTitle) {
+    async function generateFollowUp(answer, caseTitle, chain, level) {
         const key = getApiKey();
         const jd = document.getElementById('jdInput').value;
+        const maxLevel = maxFollowUps();
+        const history = (chain || []).map((t, i) => `Q${i + 1}: ${t.q}\nA${i + 1}: ${t.a}`).join('\n\n');
+        const levelGuide = level <= 1
+            ? `LEVEL 1 of ${maxLevel}: Challenge ONE specific claim or gap in the answer and add a NEW complication (new stakeholder, moved deadline, second problem).`
+            : `LEVEL ${level} of ${maxLevel} (DEEPEST): Do NOT add a new scenario. Drill into a specific detail the candidate just wrote: ask HOW they measured or decided it, what exactly they did, what went wrong, or what they would do differently. The question must be impossible to answer well without having really done the work.`;
 
         const res = await fetch(PROXY_URL, {
             method: 'POST',
@@ -1474,13 +1498,15 @@ Return ONLY a raw JSON array, no markdown:
             body: JSON.stringify({
                 model: "gpt-4o-mini",
                 messages: [
-                    { role: "system", content: `You are a senior hiring manager. Generate ONE sharp follow-up question that:
-- Challenges a SPECIFIC claim or gap in the candidate's answer
-- Adds a NEW complication (new stakeholder, moved deadline, second problem)
-- Includes a concrete pressure element: number, deadline, dollar amount, or named person
-- Is 2-4 sentences maximum
+                    { role: "system", content: `You are a senior hiring manager running a depth-probing interview. Generate ONE sharp follow-up question.
+${levelGuide}
+Rules:
+- Reference something SPECIFIC the candidate actually wrote (a number, tool, decision, or claim).
+- Include a concrete pressure element where natural: number, deadline, dollar amount, or named person.
+- Do not repeat a question already asked.
+- 2-4 sentences maximum.
 Return ONLY JSON: {"title": "Follow-up: [label]", "question": "..."}` },
-                    { role: "user", content: `JD:\n${jd}\n\nCase: ${caseTitle}\n\nAnswer:\n${answer}` }
+                    { role: "user", content: `JD:\n${jd}\n\nCase: ${caseTitle}\n\nConversation so far in this case:\n${history}\n\nLatest answer:\n${answer}` }
                 ],
                 temperature: 0.6
             })
@@ -1580,27 +1606,39 @@ Return ONLY JSON: {"title": "Follow-up: [label]", "question": "..."}` },
         btn.textContent = "Processing...";
         btn.disabled = true;
         const currentCase = dynamicCases[currentStage];
-        interviewLog.push({ phase: currentCase.title, isFollowUp, answer: ans, responseTime: responseTimes[responseTimes.length - 1] });
+        interviewLog.push({
+            phase: currentCase.title,
+            depth: followDepth,
+            isFollowUp,
+            question: currentCase.question,
+            answer: ans,
+            responseTime: responseTimes[responseTimes.length - 1]
+        });
+        currentChain.push({ q: currentCase.question, a: ans });
 
-        if (!isFollowUp) {
+        // Depth ladder: keep probing the same case until max depth is reached
+        if (followDepth < maxFollowUps()) {
             try {
-                const followUp = await generateFollowUp(ans, currentCase.title);
+                const baseTitle = currentChain.length > 1 ? (dynamicCases[currentStage - followDepth].title) : currentCase.title;
+                const followUp = await generateFollowUp(ans, baseTitle, currentChain, followDepth + 1);
                 dynamicCases.splice(currentStage + 1, 0, followUp);
+                followDepth++;
                 isFollowUp = true;
                 currentStage++;
                 loadStage();
+                return;
             } catch (e) {
-                isFollowUp = false;
-                currentStage++;
-                if (currentStage >= dynamicCases.length) { finish(); return; }
-                loadStage();
+                // fall through and advance to the next case
             }
-        } else {
-            isFollowUp = false;
-            currentStage++;
-            if (currentStage >= dynamicCases.length) { finish(); return; }
-            loadStage();
         }
+
+        followDepth = 0;
+        currentChain = [];
+        isFollowUp = false;
+        phaseNo++;
+        currentStage++;
+        if (currentStage >= dynamicCases.length) { finish(); return; }
+        loadStage();
     }
 
     // ── Finish ────────────────────────────────────────────────────────────
@@ -1670,6 +1708,7 @@ Score technical_depth based on HOW specific the candidate was:
 50-69: Correct direction but vague. Example: "check the shard configuration", "review index usage", "look at performance metrics"
 30-49: Generic process without technical content. Example: "I would work with the team to investigate", "review the configuration"
 Below 30: No technical substance. Example: "I would check the dashboard and communicate with stakeholders"
+(The examples above come from one domain. Apply the SAME standard of specificity to any role: named tools, concrete metrics, real decisions, named people and situations.)
 
 RULE 3 — OVERALL SCORE CALIBRATION:
 - If ALL answers are vague and generic (50-69 range): overall CANNOT exceed 65
@@ -1682,6 +1721,12 @@ ${hasDuplicateAnswers ? 'DUPLICATE ANSWERS DETECTED. Cap overall at 35, set verd
 
 RULE 5 — INTEGRITY (only applies if policy is not open):
 ${policy !== 'open' ? '- If integrity < 50: overall CANNOT exceed 60, verdict MUST be HOLD or NO HIRE\n- If integrity < 25: overall CANNOT exceed 40, verdict MUST be NO HIRE' : '- Integrity policy is OPEN. Do not factor integrity into any scores.'}
+
+RULE 6 — DEPTH UNDER PROBING:
+Each transcript entry has a "depth" (0 = initial answer, 1 and 2 = follow-ups that probe the previous answer) and the "question" that was asked. Reward candidates whose specificity holds or grows as depth increases. Penalize candidates whose answers become vague, generic or evasive on deeper follow-ups, who contradict something they said earlier, or who ignore the question asked.
+
+RULE 7 — UNVERIFIED CLAIMS:
+Numbers, outcomes and past achievements stated by the candidate are CLAIMS, not facts. Credit them for specificity and internal consistency only. Never describe them as verified in strengths or summary.
 
 Return ONLY valid JSON, no markdown:
 {
@@ -1699,10 +1744,17 @@ Return ONLY valid JSON, no markdown:
   },
   "strengths": ["<quote or paraphrase something specific they said>", "<strength 2>", "<strength 3>"],
   "gaps": ["<specific gap referencing what they said or failed to say>", "<gap 2>"],
+  "depth_held": <integer 1-3: the deepest level at which the candidate still gave specific, consistent answers (1 = only the first answer was solid, 3 = held up through all follow-ups)>,
+  "depth_note": "<1-2 sentences: where the candidate's answers stayed specific and where they became vague>",
+  "consistency_flags": ["<contradiction between answers, or an impressive claim that is unverified and should be checked; empty array if none>"],
+  "interview_guide": [
+    {"focus": "verify" or "probe" or "gap", "question": "<a ready-to-ask interview question that references something this candidate actually said or failed to say>", "why": "<one short line: what this question will reveal>"}
+  ],
   "recommendation": "<1 paragraph with specific next steps — MUST align with verdict: if STRONG HIRE or HIRE start with 'Recommend moving forward'; if HOLD start with 'Do not proceed at this stage'; if NO HIRE start with 'Do not proceed'>"
 }
 
 experience_fit: Score 0-100 based ONLY on the candidate's screening answers and background (years of experience, current/last role, screening question responses). How well does their background match the JD requirements? Ignore interview performance entirely.
+interview_guide: Provide exactly 4-5 items. Include at least one "verify" item (check a specific claim, number or achievement the candidate stated), at least one "probe" item (go deeper on a topic where the answer was thin) and one "gap" item (something the JD requires that the candidate did not address). Write the questions so a non-expert recruiter can ask them verbatim.
 performance_score: Score 0-100 based ONLY on the quality of interview answers. How well did they answer the case questions? Ignore background and screening answers entirely.`;
 
         try {
@@ -1943,6 +1995,36 @@ performance_score: Score 0-100 based ONLY on the quality of interview answers. H
             overall: 'Overall'
         };
 
+        const guide = Array.isArray(r.interview_guide) ? r.interview_guide : [];
+        const flags = Array.isArray(r.consistency_flags) ? r.consistency_flags : [];
+        const focusColor = { verify: 'var(--warn)', probe: 'var(--green)', gap: 'var(--danger)' };
+        const depthHeld = Number.isFinite(Number(r.depth_held)) ? Math.max(1, Math.min(3, Number(r.depth_held))) : null;
+        let depthAndGuideHtml = '';
+        if (depthHeld || flags.length || r.depth_note) {
+            depthAndGuideHtml += `
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px;margin-bottom:16px;">
+            <p style="font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:12px;">Depth &amp; Consistency</p>
+            ${depthHeld ? `<p style="font-size:13px;color:var(--text);margin-bottom:8px;"><strong style="color:var(--green);">Held ${depthHeld} of 3 levels</strong> under follow-up probing.</p>` : ''}
+            ${r.depth_note ? `<p style="font-size:13px;color:var(--text);line-height:1.7;margin-bottom:${flags.length ? 12 : 0}px;">${escH(r.depth_note)}</p>` : ''}
+            ${flags.length ? `<p style="font-size:11px;color:var(--text-dim);margin-bottom:6px;">To check in the interview:</p>
+            <div style="display:flex;flex-direction:column;gap:6px;">${flags.map(x => `<span style="font-size:12px;padding:7px 12px;border-radius:8px;background:rgba(245,158,11,0.08);color:var(--warn);border:1px solid rgba(245,158,11,0.2);">⚑ ${escH(x)}</span>`).join('')}</div>` : ''}
+        </div>`;
+        }
+        if (guide.length) {
+            depthAndGuideHtml += `
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px;margin-bottom:16px;">
+            <p style="font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:12px;">Interview Guide</p>
+            <div style="display:flex;flex-direction:column;gap:12px;">
+                ${guide.map((g, i) => `
+                <div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:14px;">
+                    <p style="font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:${focusColor[g.focus] || 'var(--text-dim)'};margin-bottom:6px;">${i + 1}. ${escH(g.focus || 'question')}</p>
+                    <p style="font-size:13px;color:var(--text);line-height:1.7;margin-bottom:6px;">${escH(g.question)}</p>
+                    <p style="font-size:12px;color:var(--text-dim);line-height:1.6;">${escH(g.why)}</p>
+                </div>`).join('')}
+            </div>
+        </div>`;
+        }
+
         const html = `
         <div style="display:flex;align-items:center;gap:14px;margin-bottom:28px;padding-bottom:20px;border-bottom:1px solid var(--border);">
             <div style="width:44px;height:44px;background:var(--green-dim);border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;color:#fff;flex-shrink:0;">S</div>
@@ -2005,6 +2087,8 @@ performance_score: Score 0-100 based ONLY on the quality of interview answers. H
                 ${r.gaps.map(g=>`<span style="font-size:12px;padding:5px 12px;border-radius:20px;background:rgba(244,63,94,0.08);color:var(--danger);border:1px solid rgba(244,63,94,0.2);">✗ ${g}</span>`).join('')}
             </div>
         </div>
+
+        ${depthAndGuideHtml}
 
         <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px;margin-bottom:16px;">
             <p style="font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:12px;">Recommendation for Hiring Team</p>
@@ -2183,7 +2267,7 @@ Gaps: ${(c.gaps||[]).join('; ')}
 
     // ── Restart ───────────────────────────────────────────────────────────
     function restartAssessment() {
-        dynamicCases = []; screeningQuestions = []; currentStage = 0; isFollowUp = false;
+        dynamicCases = []; screeningQuestions = []; currentStage = 0; isFollowUp = false; followDepth = 0; phaseNo = 1; currentChain = [];
         interviewLog = []; screeningLog = []; personalData = {};
         integrityLog = []; tabSwitches = 0; pasteEvents = 0; responseTimes = [];
         warningLog = []; tabWarningShown = false; pasteWarningShown = false;
