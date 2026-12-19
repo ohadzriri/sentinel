@@ -689,21 +689,22 @@
                 <div class="radio-group">
                     <label class="radio-label">
                         <input type="radio" name="questionCount" value="1" checked>
-                        <span>1 + 1 follow-up</span>
+                        <span class="qc-label" data-n="1">1 + 1 follow-up</span>
                     </label>
                     <label class="radio-label">
                         <input type="radio" name="questionCount" value="2">
-                        <span>2 + 2 follow-ups</span>
+                        <span class="qc-label" data-n="2">2 + 2 follow-ups</span>
                     </label>
                     <label class="radio-label">
                         <input type="radio" name="questionCount" value="3">
-                        <span>3 + 3 follow-ups</span>
+                        <span class="qc-label" data-n="3">3 + 3 follow-ups</span>
                     </label>
                     <label class="radio-label">
                         <input type="radio" name="questionCount" value="5">
-                        <span>5 + 5 follow-ups</span>
+                        <span class="qc-label" data-n="5">5 + 5 follow-ups</span>
                     </label>
                 </div>
+                <div class="radio-sub" id="qTotal" style="margin-top:10px;"></div>
             </div>
 
             <!-- Depth -->
@@ -1107,6 +1108,27 @@ Return ONLY JSON array: [{"question":"...","type":"text"}, {"question":"...","ty
 
     // Save before generate
     document.getElementById('generateBtn').addEventListener('click', saveFormState, true);
+
+    // Question labels follow the depth: Screening = 1 follow-up per scenario, In-depth = 2
+    function updateQuestionLabels() {
+        const depthEl = document.querySelector('input[name="depthLevel"]:checked');
+        const perCase = depthEl && depthEl.value === 'indepth' ? 2 : 1;
+        document.querySelectorAll('.qc-label').forEach(el => {
+            const n = parseInt(el.dataset.n, 10);
+            const f = n * perCase;
+            el.textContent = n + ' + ' + f + ' follow-up' + (f > 1 ? 's' : '');
+        });
+        const countEl = document.querySelector('input[name="questionCount"]:checked');
+        const sel = parseInt(countEl ? countEl.value : '1', 10);
+        const totalEl = document.getElementById('qTotal');
+        if (totalEl) {
+            totalEl.textContent = '= ' + (sel + sel * perCase) + ' questions per candidate (' +
+                sel + (sel > 1 ? ' scenarios' : ' scenario') + ', ' + perCase + ' follow-up' + (perCase > 1 ? 's' : '') + ' each)';
+        }
+    }
+    document.querySelectorAll('input[name="depthLevel"], input[name="questionCount"]')
+        .forEach(r => r.addEventListener('change', updateQuestionLabels));
+    updateQuestionLabels();
 </script>
 </body>
 </html>
